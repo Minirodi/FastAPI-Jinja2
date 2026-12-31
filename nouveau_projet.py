@@ -110,13 +110,16 @@ def creer_projet():
             sub_slug = nettoyer_nom(sub_label) or f"sous_menu_{j}"
             sub_fichier = f"{sub_slug}.py" 
             print (sub_label)           
-            fichiers_py[f"sous_menus/{sub_fichier}"] =("""import os""")
+            fichiers_py[f"sous_menus/{sub_fichier}"] =("""import os\n\n\n
+def chapitre(chap):
+    liste = {"message": "Bonjour "+ chap}
+    return liste""")
 
         liens_sous_menu_html += (
             '        {% for chap in chapitre %}\n'
             '            <div class="chap-item">\n'
             '                <a href="/sousmenus/{{ chap }}" class="chap-link btn-nav2 '
-            '{% if request.url.path == \'/sousmenus/\' + chap %}active{% endif %}">{{ chap }}</a>\n'
+            '{% if request.url.path == \'/sousmenus/\' + chap %}active{% endif %}">{{ chap| capitalize }}</a>\n'
             '            </div>\n'
             '        {% endfor %}\n'
             '        </nav>\n'
@@ -124,7 +127,9 @@ def creer_projet():
         routes_app_py += (
                 f'@app.get("/sousmenus/{{chap}}", response_class=HTMLResponse)\n'
                 f'async def sub_sousmenus(request: Request, chap: str):\n'
-                f'    return templates.TemplateResponse(request, "sousmenus.html", {{"titre": chap , "chapitre": CHAPITRE}})\n\n'
+                f'  mod = importlib.import_module(f"sous_menus.{{chap}}")\n'
+                f'  message = mod.chapitre(chap)\n'
+                f'  return templates.TemplateResponse(request, "sousmenus.html", {{"titre": chap , "chapitre": CHAPITRE, "message": message}})\n\n'
             )
         fichiers_html[f"templates/sousmenus.html"] = (
                 """{% extends "base.html" %}\n
@@ -132,6 +137,7 @@ def creer_projet():
                    <div class="card">\n
                        <h2>{{titre}}</h2>\n
                        <p>Contenu du sous-menu <strong>{{titre}}</strong> (<code>templates/sousmenus.html</code>).</p>\n
+                       <p>{{message.message}}</p>
                     </div>\n
                 {% endblock %}\n"""
             )
@@ -174,6 +180,7 @@ def init_db():
             "from contextlib import asynccontextmanager\n"
             "from pathlib import Path\n"
             "import os\n"
+            "import importlib\n"
             "from fastapi import FastAPI, Request\n"
             "from fastapi.responses import HTMLResponse\n"
             "from fastapi.staticfiles import StaticFiles\n"
