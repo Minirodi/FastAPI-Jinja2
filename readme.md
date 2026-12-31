@@ -63,6 +63,9 @@ py nouveau_projet.py
 
 Rendez-vous ensuite sur [http://127.0.0.1:8000](http://127.0.0.1:8000).
 
+## Note
+
+Ce projet a été conçu et développé avec l'aide d'une IA comme assistant de réflexion et de nettoyage de code.
 ## Licence
 
 Ce projet est distribué sous licence MIT.
