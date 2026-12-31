@@ -46,7 +46,7 @@ Aucune bibliothèque externe n'est nécessaire pour exécuter le script généra
 2. Lancez le script dans le dossier où vous souhaitez créer votre nouveau projet :
 
 ```bash
-python nouveau_projet.py
+py nouveau_projet.py
 ```
 
 3. Suivez les instructions dans le terminal (nom du projet, menus, sous-menus).
