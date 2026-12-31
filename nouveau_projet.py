@@ -11,7 +11,7 @@ import unicodedata
 DOSSIER_RACINE = Path.cwd()
 
 # Valeurs par défaut si l'utilisateur appuie simplement sur Entrée
-MENUS_DEFAUT = ["Dashboard","A_propos"]
+MENUS_DEFAUT = ["Dashboard","A propos"]
 SOUS_MENUS_DEFAUT = ["Chapitre 1", "Chapitre 2"]
 
 
@@ -263,7 +263,7 @@ cd /d "%~dp0"
 
 if not exist ".venv\\Scripts\\python.exe" (
     echo Creation de l'environnement virtuel...
-    python -m venv .venv
+    py -m venv .venv
     ".venv\\Scripts\\python.exe" -m pip install -r requirements.txt
 )
 
