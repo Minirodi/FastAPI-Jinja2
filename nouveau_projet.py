@@ -1,13 +1,17 @@
 from pathlib import Path
+import os
 import re
 import subprocess
 import unicodedata
 
-# Dossier parent où seront créés tes projets
-DOSSIER_RACINE = Path(r"E:\Visual_Studio")
+# Script pour générer un site en Python , fastAPI ,jinja2 avec menus et sous menus . Par exemple une plateforme d'étude avec générations d'exercices
+
+# Dossier parent où seront créés tes projets / à modifier si necessaire
+#DOSSIER_RACINE = Path(r"C:\Visual_Studio")
+DOSSIER_RACINE = Path.cwd()
 
 # Valeurs par défaut si l'utilisateur appuie simplement sur Entrée
-MENUS_DEFAUT = ["Accueil"]
+MENUS_DEFAUT = ["Dashboard","A_propos"]
 SOUS_MENUS_DEFAUT = ["Chapitre 1", "Chapitre 2"]
 
 
@@ -40,7 +44,7 @@ def demander_liste(invite_nb: str, invite_nom: str, defaut: list[str]) -> list[s
 
 
 def creer_projet():
-    titre_projet = input("Nom du nouveau projet (ex: Portail Famille) : ").strip()
+    titre_projet = input("Nom du nouveau projet (ex: Portail) : ").strip()
     if not titre_projet:
         print("Annulé : aucun nom saisi.")
         return
@@ -56,22 +60,23 @@ def creer_projet():
     print("\n--- Configuration de la navigation ---")
     menus = demander_liste("Nombre de menus principaux", "Nom du menu", MENUS_DEFAUT)
     if not menus:
-        menus = ["Accueil"]
+        menus = MENUS_DEFAUT
 
     sous_menus = demander_liste(
         "Nombre de sous-menus (ex: chapitres, 0 pour aucun)",
         "Nom du sous-menu",
-        SOUS_MENUS_DEFAUT,
+        SOUS_MENUS_DEFAUT
     )
 
     # 2. Création de l'arborescence des dossiers
-    for d in ["core", "templates", "static", "data"]:
+    for d in ["core", "templates","sous_menus", "static", "data"]:
         (projet_dir / d).mkdir(parents=True, exist_ok=True)
 
     # 3. Génération dynamique du HTML de la barre latérale, des routes Python et des pages HTML
     liens_menu_html = ""
     routes_app_py = ""
     fichiers_html = {}
+    fichiers_py = {}
 
     for i, label in enumerate(menus):
         slug = nettoyer_nom(label) or f"page_{i}"
@@ -85,7 +90,7 @@ def creer_projet():
         routes_app_py += (
             f'@app.get("{url}", response_class=HTMLResponse)\n'
             f'async def page_{slug}(request: Request):\n'
-            f'    return templates.TemplateResponse(request, "{nom_fichier}", {{"titre": "{label}"}})\n\n'
+            f'    return templates.TemplateResponse(request, "{nom_fichier}", {{"titre": "{label}","chapitre" : CHAPITRE}})\n\n'
         )
         fichiers_html[f"templates/{nom_fichier}"] = (
             '{% extends "base.html" %}\n\n'
@@ -100,33 +105,37 @@ def creer_projet():
     liens_sous_menu_html = ""
     if sous_menus:
         liens_sous_menu_html += '        <nav class="chapitres-list">\n'
+        
         for j, sub_label in enumerate(sous_menus, start=1):
             sub_slug = nettoyer_nom(sub_label) or f"sous_menu_{j}"
-            sub_url = f"/{sub_slug}"
-            sub_fichier = f"{sub_slug}.html"
+            sub_fichier = f"{sub_slug}.py" 
+            print (sub_label)           
+            fichiers_py[f"sous_menus/{sub_fichier}"] =("""import os""")
 
-            liens_sous_menu_html += (
-                '            <div class="chap-item">\n'
-                f'                <a href="{sub_url}" class="chap-link btn-nav2 '
-                f'{{% if request.url.path == \'{sub_url}\' %}}active{{% endif %}}">{sub_label}</a>\n'
-                f'                <a href="{sub_url}/exercices" class="btn-exo" title="S\'entraîner">📝</a>\n'
-                "            </div>\n"
+        liens_sous_menu_html += (
+            '        {% for chap in chapitre %}\n'
+            '            <div class="chap-item">\n'
+            '                <a href="/sousmenus/{{ chap }}" class="chap-link btn-nav2 '
+            '{% if request.url.path == \'/sousmenus/\' + chap %}active{% endif %}">{{ chap }}</a>\n'
+            '            </div>\n'
+            '        {% endfor %}\n'
+            '        </nav>\n'
             )
-            routes_app_py += (
-                f'@app.get("{sub_url}", response_class=HTMLResponse)\n'
-                f'async def sub_{sub_slug}(request: Request):\n'
-                f'    return templates.TemplateResponse(request, "{sub_fichier}", {{"titre": "{sub_label}"}})\n\n'
+        routes_app_py += (
+                f'@app.get("/sousmenus/{{chap}}", response_class=HTMLResponse)\n'
+                f'async def sub_sousmenus(request: Request, chap: str):\n'
+                f'    return templates.TemplateResponse(request, "sousmenus.html", {{"titre": chap , "chapitre": CHAPITRE}})\n\n'
             )
-            fichiers_html[f"templates/{sub_fichier}"] = (
-                '{% extends "base.html" %}\n\n'
-                "{% block content %}\n"
-                f'    <div class="card">\n'
-                f"        <h2>{sub_label}</h2>\n"
-                f"        <p>Contenu du sous-menu <strong>{sub_label}</strong> (<code>templates/{sub_fichier}</code>).</p>\n"
-                f"    </div>\n"
-                "{% endblock %}\n"
+        fichiers_html[f"templates/sousmenus.html"] = (
+                """{% extends "base.html" %}\n
+                {% block content %}\n
+                   <div class="card">\n
+                       <h2>{{titre}}</h2>\n
+                       <p>Contenu du sous-menu <strong>{{titre}}</strong> (<code>templates/sousmenus.html</code>).</p>\n
+                    </div>\n
+                {% endblock %}\n"""
             )
-        liens_sous_menu_html += "        </nav>\n"
+    liens_sous_menu_html += "        </nav>\n"
 
     # 4. Assemblage de tous les fichiers du projet
     fichiers = {
@@ -163,6 +172,8 @@ def init_db():
 """,
         "app.py": (
             "from contextlib import asynccontextmanager\n"
+            "from pathlib import Path\n"
+            "import os\n"
             "from fastapi import FastAPI, Request\n"
             "from fastapi.responses import HTMLResponse\n"
             "from fastapi.staticfiles import StaticFiles\n"
@@ -175,6 +186,16 @@ def init_db():
             f'app = FastAPI(title="{titre_projet}", lifespan=lifespan)\n'
             'app.mount("/static", StaticFiles(directory="static"), name="static")\n'
             'templates = Jinja2Templates(directory="templates")\n\n\n'
+
+"""def sous_menus():
+        sousmenuspath = Path(__file__).parent / "sous_menus"
+        sousmenus = [] 
+        for file in sousmenuspath.iterdir():
+            if file.is_file() :
+                sousmenus.append(file.stem)
+        return sousmenus\n\n\n"""
+
+"""CHAPITRE = sous_menus()\n\n"""
             + routes_app_py
         ),
         "templates/base.html": f"""<!DOCTYPE html>
@@ -254,7 +275,8 @@ pause
 
     # Fusion avec toutes les pages HTML générées dynamiquement
     fichiers.update(fichiers_html)
-
+    fichiers.update(fichiers_py)
+    
     # 5. Écriture de tous les fichiers
     for chemin_relatif, contenu in fichiers.items():
         (projet_dir / chemin_relatif).write_text(contenu, encoding="utf-8")
